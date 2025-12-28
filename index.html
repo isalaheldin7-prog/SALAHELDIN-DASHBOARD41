@@ -1,0 +1,216 @@
+<!DOCTYPE html><html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Enhanced Trading Journal</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+:root{
+--bg:#0b0f1a; --card:#131a2a; --border:#1f2a44;
+--primary:#fff; --green:#22c55e; --red:#ef4444; --blue:#38bdf8;
+--text:#e5e7eb; --muted:#94a3b8; --yellow:#facc15; --purple:#a855f7; --cyan:#06b6d4;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui;padding:16px}/* MENU HAMBURGER */ .menu-btn {position: fixed; top: 14px; left: 14px; width: 28px; height: 20px; display: flex; flex-direction: column; justify-content: space-between; cursor: pointer; z-index: 3000;} .menu-btn span { display: block; height: 3px; background: var(--primary); border-radius: 2px; }
+
+/* SIDEBAR */ .sidebar{position:fixed;top:0;left:-260px;width:260px;height:100%;background:var(--card); border-right:1px solid var(--border);padding:20px;transition:.3s;z-index:2000} .sidebar.active{left:0} .sidebar a{display:block;color:var(--text);text-decoration:none;padding:14px 0;border-bottom:1px solid var(--border);font-size:14px;font-weight:500} .sidebar a:hover{color:var(--primary)}
+
+/* CARDS */ .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:16px;transition:0.3s} .card:hover{transform:scale(1.02);box-shadow:0 0 15px rgba(0,0,0,0.5)} .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px} input,select,button{width:100%;padding:10px;margin-top:6px;background:#0f1524;border:1px solid var(--border);color:#fff;border-radius:8px} button{background:var(--primary);border:none;font-weight:bold;cursor:pointer;transition:0.2s} button:hover{opacity:0.8} table{width:100%;border-collapse:collapse;font-size:11px} th,td{padding:8px;border-bottom:1px solid var(--border);text-align:center}
+
+/* Calendar */ .calendar{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:10px;} .calendar .day{padding:8px;border:1px solid var(--border);border-radius:8px;text-align:center;font-size:12px;transition:0.2s} .calendar .day:hover{transform:scale(1.05)} .weekly-stats{margin-top:12px;padding:10px;border:1px solid var(--border);border-radius:8px;font-size:13px;} .month-stats{margin-bottom:12px;padding:10px;border:1px solid var(--border);border-radius:8px;font-size:14px;font-weight:600} </style>
+
+</head>
+<body><!-- MENU HAMBURGER --><div class="menu-btn" id="menuBtn"><span></span><span></span><span></span></div>
+<div class="sidebar" id="sidebar">
+  <a href="#" data-tab="dash">Dashboard</a>
+  <a href="#" data-tab="addTrade">Add Trade</a>
+  <a href="#" data-tab="tradeLog">Trade Log</a>
+  <a href="#" data-tab="calendar">Calendar</a>
+  <a href="#" data-tab="charts">Charts</a>
+  <a href="#" data-tab="settings">Settings</a>
+</div><!-- DASHBOARD --><div id="dash" class="section">
+<div class="stats">
+  <div class="card" style="background:#7c3aed"><small>Net PnL</small><b id="net">$0</b></div>
+  <div class="card" style="background:#16a34a"><small>Profit</small><b id="profit">$0</b></div>
+  <div class="card" style="background:#ef4444"><small>Loss</small><b id="loss">$0</b></div>
+  <div class="card" style="background:#38bdf8"><small>Capital (Static)</small><b id="capital">$10000</b></div>
+  <div class="card" style="background:#06b6d4"><small>Capital (Dynamic)</small><b id="dynamicCapital">$10000</b></div>
+  <div class="card" style="background:#a855f7"><small>Total Trades</small><b id="count">0</b></div>
+  <div class="card" style="background:#22c55e"><small>Win %</small><b id="winRate">0%</b></div>
+</div>
+</div><!-- ADD TRADE --><div id="addTrade" class="section" style="display:none">
+<div class="card">
+<select id="market">
+  <option>Forex</option>
+  <option>Crypto</option>
+  <option>Futures</option>
+  <option>Options</option>
+  <option>Bonds</option>
+  <option>Indices</option>
+</select>
+<input id="symbol" placeholder="Symbol">
+<input id="tradeLink" placeholder="Trade Link (URL)">
+<select id="session">
+  <option>Asia AM</option>
+  <option>Asia PM</option>
+  <option>London AM</option>
+  <option>London PM</option>
+  <option>New York AM</option>
+  <option>New York PM</option>
+</select>
+<select id="type"><option value="buy">Buy</option><option value="sell">Sell</option></select>
+<input id="entry" placeholder="Entry">
+<input id="exit" placeholder="Exit">
+<input id="size" placeholder="Size">
+<input type="date" id="tradeDate">
+<input id="strategy" placeholder="Strategy">
+<select id="psychology">
+  <option>Confident</option>
+  <option>Nervous</option>
+  <option>Neutral</option>
+</select>
+<button onclick="addTrade()">Save Trade</button>
+</div>
+</div><!-- TRADE LOG --><div id="tradeLog" class="section" style="display:none">
+<div class="card" style="max-height:70vh;overflow:auto">
+<table>
+<thead>
+<tr><th>Market</th><th>Symbol</th><th>Link</th><th>Session</th><th>Type</th><th>Entry</th><th>Exit</th><th>Size</th><th>PnL</th><th>Date</th><th>Edit</th><th>Delete</th></tr>
+</thead>
+<tbody id="list"></tbody>
+</table>
+</div>
+</div><!-- CALENDAR --><div id="calendar" class="section" style="display:none">
+<div class="month-stats" id="monthStats"></div>
+<div class="calendar" id="calendarGrid"></div>
+<div class="weekly-stats" id="weeklyStats"></div>
+</div><!-- CHARTS --><div id="charts" class="section" style="display:none">
+<div class="card">
+<canvas id="chart"></canvas>
+</div>
+</div><!-- SETTINGS --><div id="settings" class="section" style="display:none">
+<div class="card">
+<label>Base Capital</label>
+<input id="setBaseCapital" type="number" value="10000">
+<button onclick="saveSettings()">Save Settings</button>
+</div>
+</div><script>
+// Sidebar toggle
+const sidebar=document.getElementById("sidebar");
+const menuBtn=document.getElementById("menuBtn");
+menuBtn.onclick=()=>sidebar.classList.toggle("active");
+document.querySelectorAll(".sidebar a").forEach(a=>{
+  a.onclick=e=>{
+    e.preventDefault();
+    document.querySelectorAll(".section").forEach(s=>s.style.display="none");
+    document.getElementById(a.dataset.tab).style.display="block";
+    sidebar.classList.remove("active");
+    if(a.dataset.tab==='charts') updateChart();
+    if(a.dataset.tab==='calendar') renderCalendar();
+  }
+});
+
+// Trade Data
+let trades=JSON.parse(localStorage.trades||"[]");
+const list=document.getElementById("list");
+const net=document.getElementById("net");
+const count=document.getElementById("count");
+const profitEl=document.getElementById("profit");
+const lossEl=document.getElementById("loss");
+const capitalEl=document.getElementById("capital");
+const dynamicCapitalEl=document.getElementById("dynamicCapital");
+const winRateEl=document.getElementById("winRate");
+let baseCapital=localStorage.baseCapital?+localStorage.baseCapital:10000;
+
+function render(){
+  let profit=0, loss=0, dynamicCapital=baseCapital, winCount=0, lossCount=0;
+  list.innerHTML="";
+  trades.forEach((t,i)=>{
+    const pnl=t.type==='buy'?(+t.exit - +t.entry)*+t.size:(+t.entry - +t.exit)*+t.size;
+    dynamicCapital += pnl;
+    if(pnl>0) winCount++; else lossCount++;
+    list.innerHTML+=`<tr>
+      <td>${t.market}</td><td>${t.symbol}</td><td><a href="${t.tradeLink||'#'}" target="_blank">Link</a></td><td>${t.session}</td><td>${t.type}</td>
+      <td>${t.entry}</td><td>${t.exit}</td><td>${t.size}</td>
+      <td>${pnl.toFixed(2)}</td><td>${t.date}</td>
+      <td><button onclick="editTrade(${i})">✏️</button></td>
+      <td><button onclick="deleteTrade(${i})">🗑️</button></td>
+    </tr>`;
+    profit += pnl>0?pnl:0;
+    loss += pnl<0?pnl:0;
+  });
+  net.textContent=`$${(dynamicCapital-baseCapital).toFixed(2)}`;
+  dynamicCapitalEl.textContent=`$${dynamicCapital.toFixed(2)}`;
+  capitalEl.textContent=`$${baseCapital.toFixed(2)}`;
+  profitEl.textContent=`$${profit.toFixed(2)} (${winCount})`;
+  lossEl.textContent=`$${loss.toFixed(2)} (${lossCount})`;
+  count.textContent=trades.length;
+  winRateEl.textContent=trades.length?Math.round((winCount/trades.length)*100)+"%":"0%";
+  dynamicCapitalEl.style.color = dynamicCapital>=baseCapital ? '#22c55e' : '#ef4444';
+  net.style.color = dynamicCapital>=baseCapital ? '#22c55e' : '#ef4444';
+}
+
+function addTrade(){
+  const pnl=document.getElementById('type').value==='buy'?(+document.getElementById('exit').value-+document.getElementById('entry').value)*+document.getElementById('size').value:(+document.getElementById('entry').value-+document.getElementById('exit').value)*+document.getElementById('size').value;
+  trades.push({
+    market:document.getElementById('market').value,
+    symbol:document.getElementById('symbol').value,
+    tradeLink:document.getElementById('tradeLink').value,
+    session:document.getElementById('session').value,
+    type:document.getElementById('type').value,
+    entry:+document.getElementById('entry').value,
+    exit:+document.getElementById('exit').value,
+    size:+document.getElementById('size').value,
+    pnl,
+    date:document.getElementById('tradeDate').value||new Date().toISOString().split("T")[0],
+    strategy:document.getElementById('strategy').value,
+    psychology:document.getElementById('psychology').value
+  });
+  localStorage.trades=JSON.stringify(trades);
+  render();
+  ['market','symbol','tradeLink','session','type','entry','exit','size','tradeDate','strategy','psychology'].forEach(id=>document.getElementById(id).value='');
+}
+
+function editTrade(i){/* Optional */}
+function deleteTrade(i){ trades.splice(i,1); localStorage.trades=JSON.stringify(trades); render();}
+function saveSettings(){ baseCapital=+document.getElementById('setBaseCapital').value; localStorage.baseCapital=baseCapital; render();}
+
+// Calendar
+function renderCalendar(){
+  const grid=document.getElementById('calendarGrid');
+  const monthStatsDiv=document.getElementById('monthStats');
+  grid.innerHTML="";
+  const weeklyStatsDiv=document.getElementById('weeklyStats');
+  const weeks={};
+  const now=new Date();
+  const month=now.getMonth(), year=now.getFullYear();
+  const firstDay=new Date(year,month,1);
+  const lastDay=new Date(year,month+1,0);
+  let monthPnL=0, tradingDays=0;
+  for(let d=1;d<=lastDay.getDate();d++){
+    const dayTrades=trades.filter(t=>new Date(t.date).getDate()===d);
+    let color=dayTrades.length? (dayTrades.reduce((a,b)=>a+b.pnl,0)>=0?'#22c55e':'#ef4444'):'#1f2a44';
+    grid.innerHTML+=`<div class="day" style="background:${color}">${d}<br>$${dayTrades.reduce((a,b)=>a+b.pnl,0).toFixed(2)}</div>`;
+    monthPnL += dayTrades.reduce((a,b)=>a+b.pnl,0);
+    if(dayTrades.length) tradingDays++;
+    const weekNum=Math.ceil(d/7);
+    if(!weeks[weekNum]) weeks[weekNum]=0;
+    weeks[weekNum]+=dayTrades.reduce((a,b)=>a+b.pnl,0);
+  }
+  monthStatsDiv.innerHTML=`<b>Monthly PnL:</b> $${monthPnL.toFixed(2)} | <b>Trading Days:</b> ${tradingDays}`;
+  let html="<b>Weekly PnL:</b><br>";
+  for(const w in weeks) html+=`Week ${w}: $${weeks[w].toFixed(2)}<br>`;
+  weeklyStatsDiv.innerHTML=html;
+}
+
+// Chart
+let chart;
+function updateChart(){
+  const ctx=document.getElementById('chart').getContext('2d');
+  if(chart) chart.destroy();
+  chart=new Chart(ctx,{type:'bar',data:{labels: trades.map(t=>t.date),datasets:[{label:'PnL',data: trades.map(t=>t.pnl),backgroundColor: trades.map(t=>t.pnl>=0?'#22c55e':'#ef4444')}]} ,options:{responsive:true,plugins:{legend:{display:false}}}});
+}
+
+render();
+</script></body>
+</html>
